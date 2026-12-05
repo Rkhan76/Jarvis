@@ -1,0 +1,86 @@
+# JARVIS configuration
+# Secrets (API keys) go in .env, not here. See .env.example
+
+app:
+  name: Jarvis
+  data_dir: data            # SQLite DB, vector store and logs are created here
+  log_level: INFO
+
+# --- LLM (change things here, not in code) ---
+llm:
+  # Available models. A new provider = one entry here + one adapter class.
+  # API keys live in .env (ANTHROPIC_API_KEY, OPENAI_API_KEY ...)
+  providers:
+    local:
+      type: ollama            # ollama | anthropic
+      host: http://localhost:11434
+      model: qwen3:4b-instruct-2507-q4_K_M   # non-thinking; plain qwen3:4b leaked reasoning (173s)
+    claude:
+      type: anthropic
+      model: claude-sonnet-5-5
+
+  # Which provider handles which kind of work (names from `providers` above)
+  roles:
+    default: local            # normal chat, simple tool calls
+    complex: claude           # multi-step tasks, email summaries, reasoning
+    fallback: claude          # used when the local model fails or times out
+
+  # Set to false to run fully local (every role must then point to a local provider)
+  allow_remote: true
+
+  # After N bad tool calls / invalid JSON from the local model, escalate to `complex`
+  escalate_after_failures: 2
+
+  temperature: 0.2
+  max_tokens: 1024
+  timeout_seconds: 120
+
+# --- Agent ---
+agent:
+  max_steps: 6              # max tool-call loops per request
+
+# --- Router (fast path) ---
+router:
+  fast_path_enabled: true
+  rules_confidence_threshold: 0.9
+
+# --- Apps: mapping used by the open_app(app, target) tool ---
+apps:
+  vlc:
+    path: 'C:\Program Files\VideoLAN\VLC\vlc.exe'
+  brave:
+    path: 'C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe'
+  code:
+    path: code                # VS Code, resolved via PATH
+
+# --- Safety ---
+safety:
+  default_tier: confirm     # tier for tools not listed below
+  # Per-tool tier overrides. Risky tools cannot be set to 'safe' (hard-coded floor).
+  tiers:
+    get_time: safe
+    find_file: safe
+    open_app: safe
+    open_url: safe
+    web_search: safe
+    send_email: confirm
+  # File operations are only allowed inside these folders
+  allowed_paths:
+    - 'D:\'
+    - 'C:\Users'
+
+# --- Memory (used from Phase 6) ---
+memory:
+  working_messages: 8       # last N messages kept verbatim
+  summarize_after_messages: 20
+  session_timeout_minutes: 10
+
+# --- Voice (used from Phase 5) ---
+voice:
+  enabled: false
+  wake_word: jarvis
+  stt:
+    model: base.en          # English-only Whisper. Options: tiny.en | base.en | small.en (multilingual: tiny | base | small)
+    language: en
+  tts:
+    engine: piper

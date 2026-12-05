@@ -1,0 +1,28 @@
+# Secrets
+.env
+credentials.json
+token.json
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Local data (memory DB, vector store, logs, models)
+data/
+*.db
+*.sqlite
+*.log
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
