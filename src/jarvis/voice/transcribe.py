@@ -79,6 +79,7 @@ class Transcriber:
             language=self._config.language,
             beam_size=1,
             vad_filter=True,
+            initial_prompt=self._config.initial_prompt,
         )
         text = " ".join(seg.text.strip() for seg in segments).strip()
         return Transcription(

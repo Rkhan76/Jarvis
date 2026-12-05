@@ -8,6 +8,7 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "faster-whisper>=1.2.1",
+    "kokoro-onnx>=0.6.1",
     "numpy>=2.5.5",
     "ollama>=0.6.5",
     "pydantic>=2.14.4",
@@ -20,7 +21,7 @@ dependencies = [
 ]
 
 [project.scripts]
-jarvis = "jarvis:main"
+jarvis = "jarvis.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14.0"]

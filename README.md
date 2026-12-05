@@ -4,7 +4,7 @@ A local-first, voice-controlled personal AI assistant for Windows, written in Py
 
 Say *"play Inception in VLC"* and it finds the movie on your PC and plays it. The goal is an assistant that runs on a normal laptop, costs nothing to run, and keeps your data on your machine.
 
-> **Status: early development.** The voice input pipeline (record, detect speech, transcribe) and the config system work. The agent, tools and safety layer are not built yet. See [Roadmap](#roadmap).
+> **Status: early development.** You can already speak to it (*"Jarvis, play Madagascar 2 in VLC"*) and it answers out loud. The router, permission tiers, memory and Gmail are not built yet. See [Roadmap](#roadmap).
 
 ## Goals
 
@@ -23,8 +23,12 @@ Say *"play Inception in VLC"* and it finds the movie on your PC and plays it. Th
 | Speech-to-text (faster-whisper, `base.en`, CPU) | Done |
 | Common input format (`InputMessage`) for voice and keyboard | Done |
 | Voice activity detection (Silero): listens continuously, auto-detects start and end of speech | Done |
-| Wake word | Planned |
-| LLM provider layer (Ollama / Claude), agent loop, tools | Planned |
+| Wake word ("Jarvis", text-based, tolerant of Whisper mishearing) | Done |
+| LLM provider layer (`LLMProvider` interface, Ollama adapter, usage tracking) | Done (Claude adapter planned) |
+| Tool registry and tools: `get_time`, `open_app`, `open_url`, `play_media`, `find_media` | Done |
+| Agent loop (model, tool, result, model), with a step limit | Done |
+| Spoken answers (Kokoro natural voice, or Windows SAPI) | Done |
+| Router (fast path vs LLM) | Planned |
 | Permission tiers, approval flow, audit log | Planned |
 | Memory, reminders, Gmail / Calendar | Planned |
 
@@ -56,6 +60,7 @@ The detailed design, with the reasoning behind each technology choice, is in [`d
 | Language | Python 3.12, managed with [uv](https://docs.astral.sh/uv/) |
 | Local LLM | [Ollama](https://ollama.com) with `qwen3:4b-instruct-2507-q4_K_M` |
 | Speech-to-text | [faster-whisper](https://github.com/SYSTRAN/faster-whisper), `base.en` |
+| Text-to-speech | [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) (local, ONNX), Windows SAPI fallback |
 | Audio capture | sounddevice, numpy |
 | Config and data models | pydantic, PyYAML |
 | Quality | pytest, ruff |
@@ -73,7 +78,27 @@ uv sync
 ollama pull qwen3:4b-instruct-2507-q4_K_M
 ```
 
-Try what exists today:
+Optional, for a natural voice (about 120 MB, one-time). Without it, set `voice.tts.engine: sapi` in the config to use the Windows built-in voice:
+
+```bash
+mkdir -p data/models && cd data/models
+B=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
+curl -L -O $B/kokoro-v1.0.int8.onnx
+curl -L -O $B/voices-v1.0.bin
+```
+
+Talk to Jarvis:
+
+```bash
+uv run jarvis info              # which providers and roles are configured
+uv run jarvis chat              # plain chat with the model (keyboard)
+uv run jarvis agent             # chat with tools: open apps, play videos, ask the time
+uv run jarvis voice             # say "Jarvis, open VLC" (add --mute to stay silent)
+```
+
+Tell it where your videos are in `config/config.yaml` (`media.folders`) and check the app paths under `apps`.
+
+Try the individual building blocks:
 
 ```bash
 # record 5 seconds from the mic to data/test.wav
@@ -113,13 +138,13 @@ Dell Latitude 5320, Core i5-1145G7, 16 GB RAM, no discrete GPU.
 
 ## Roadmap
 
-1. Wake word ("Jarvis") on top of the existing voice pipeline
-2. LLM provider layer (Ollama and Claude behind one interface) and a hand-written agent loop
-3. Tools: find files, open apps, open URLs, search, YouTube
-4. Permission tiers, approval flow and audit log
-5. Memory, reminders and a morning brief
-6. Gmail and Calendar, with approval before anything is sent
-7. Evals, tracing and cost tracking
+1. ~~Wake word, LLM provider layer, agent loop, first tools, spoken answers~~ (done)
+2. Permission tiers, approval flow and audit log
+3. Router: simple commands without the LLM, hard ones to the best model; Claude adapter
+4. Memory, reminders and a morning brief
+5. Gmail and Calendar, with approval before anything is sent
+6. Evals, tracing and cost tracking
+7. Audio wake word (openWakeWord), Piper voice option
 8. Installer and demo
 
 ## Project layout
@@ -129,8 +154,12 @@ config/            config.yaml (settings, no secrets)
 src/jarvis/
   config.py        config loader and validation
   core/            InputMessage, text input
-  voice/           recording, speech-to-text
-  llm/ memory/ skills/ safety/ scheduler/ observability/   (planned)
+  voice/           recording, VAD, speech-to-text, wake word, text-to-speech
+  llm/             provider interface and the Ollama adapter
+  agent/           the agent loop
+  tools/           tool registry and built-in tools
+  cli.py           `jarvis` command (info, chat, agent, voice)
+  memory/ safety/ scheduler/ observability/   (planned)
 tests/             unit tests
 scripts/           benchmarks
 docs/              project plan and per-module design notes

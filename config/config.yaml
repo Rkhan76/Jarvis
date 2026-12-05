@@ -49,9 +49,16 @@ apps:
   vlc:
     path: 'C:\Program Files\VideoLAN\VLC\vlc.exe'
   brave:
-    path: 'C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe'
+    path: '%LOCALAPPDATA%\BraveSoftware\Brave-Browser\Application\brave.exe'  # env vars are expanded
   code:
     path: code                # VS Code, resolved via PATH
+
+# --- Media: folders that find_media searches (keep these small; env vars like %USERPROFILE% work) ---
+media:
+  folders:
+    - '%USERPROFILE%\Downloads'
+    - 'D:\web_series'
+  extensions: ['.mkv', '.mp4', '.avi', '.mov', '.webm']
 
 # --- Safety ---
 safety:
@@ -79,11 +86,20 @@ memory:
 voice:
   enabled: false
   wake_word: jarvis
+  require_wake_word: true   # ignore speech that does not start with the wake word
+  # Words Whisper often hears instead of "Jarvis" (small slips like "Jervis" are matched fuzzily)
+  wake_aliases: [service, japanese, travis, davis, drivers]
   stt:
     model: base.en          # English-only Whisper. Options: tiny.en | base.en | small.en (multilingual: tiny | base | small)
     language: en
+    initial_prompt: "Jarvis, VLC, Brave, YouTube."   # vocabulary only: a command-like prompt can be echoed on noise
   tts:
-    engine: piper
+    enabled: true            # Jarvis speaks its answers
+    engine: kokoro           # kokoro = natural local voice | sapi = Windows built-in (robotic)
+    voice: Zira              # installed Windows voices here: David (male), Zira (female)
+    kokoro_voice: af_heart   # female: af_heart, af_bella, af_nicole, af_sky | male: am_adam, am_michael
+    kokoro_speed: 1.0
+    rate: 1                  # SAPI speaking speed, -10 slow .. 10 fast
   # Voice activity detection: when does an utterance start and end?
   vad:
     start_threshold: 0.5     # speech probability needed to count as speech

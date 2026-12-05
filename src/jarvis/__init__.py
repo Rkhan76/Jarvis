@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from jarvis!")
+"""Jarvis: local-first, voice-controlled personal AI assistant."""

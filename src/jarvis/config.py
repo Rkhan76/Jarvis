@@ -102,6 +102,13 @@ class AppEntry(StrictModel):
     path: str
 
 
+class MediaConfig(StrictModel):
+    """Where find_media looks for videos. Kept small on purpose: scanning a whole drive is slow."""
+
+    folders: list[str] = []
+    extensions: list[str] = [".mkv", ".mp4", ".avi", ".mov", ".webm"]
+
+
 # ---------------------------------------------------------------- safety
 class SafetyConfig(StrictModel):
     default_tier: Literal["safe", "confirm", "blocked"] = "confirm"
@@ -122,10 +129,24 @@ class STTConfig(StrictModel):
         "base.en"
     )
     language: str = "en"
+    # Hint text for Whisper: words it should expect (helps with the name "Jarvis", app names)
+    initial_prompt: str | None = None
 
 
 class TTSConfig(StrictModel):
-    engine: Literal["piper", "sapi"] = "piper"
+    enabled: bool = True
+    # sapi = Windows built-in voices (no install, robotic). kokoro = natural, local model.
+    # piper = planned.
+    engine: Literal["piper", "sapi", "kokoro"] = "sapi"
+    voice: str | None = (
+        None  # SAPI voice name, e.g. "Zira" or "David" (None = Windows default)
+    )
+    rate: int = Field(default=1, ge=-10, le=10)  # SAPI speed: 0 normal, positive faster
+    # --- kokoro engine ---
+    kokoro_model: str = "data/models/kokoro-v1.0.int8.onnx"
+    kokoro_voices: str = "data/models/voices-v1.0.bin"
+    kokoro_voice: str = "af_heart"  # female: af_heart, af_bella, af_nicole, af_sky
+    kokoro_speed: float = Field(default=1.0, ge=0.5, le=2.0)
 
 
 class VADConfig(StrictModel):
@@ -150,6 +171,10 @@ class VADConfig(StrictModel):
 class VoiceConfig(StrictModel):
     enabled: bool = False
     wake_word: str = "jarvis"
+    # Words Whisper commonly hears instead of the wake word (a fuzzy match covers small slips)
+    wake_aliases: list[str] = []
+    # If true, speech is ignored unless it starts with the wake word
+    require_wake_word: bool = True
     stt: STTConfig = STTConfig()
     tts: TTSConfig = TTSConfig()
     vad: VADConfig = VADConfig()
@@ -162,6 +187,7 @@ class Settings(StrictModel):
     agent: AgentConfig = AgentConfig()
     router: RouterConfig = RouterConfig()
     apps: dict[str, AppEntry] = {}
+    media: MediaConfig = MediaConfig()
     safety: SafetyConfig = SafetyConfig()
     memory: MemoryConfig = MemoryConfig()
     voice: VoiceConfig = VoiceConfig()
