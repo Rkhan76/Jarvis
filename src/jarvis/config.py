@@ -128,11 +128,31 @@ class TTSConfig(StrictModel):
     engine: Literal["piper", "sapi"] = "piper"
 
 
+class VADConfig(StrictModel):
+    """Voice activity detection: decides when an utterance starts and ends."""
+
+    start_threshold: float = Field(default=0.5, ge=0, le=1)  # speech if prob >= this
+    end_threshold: float = Field(default=0.35, ge=0, le=1)  # silence if prob < this
+    min_speech_ms: int = Field(
+        default=100, ge=32
+    )  # speech must last this long to start
+    silence_ms: int = Field(default=800, ge=100)  # this much silence ends the utterance
+    pre_roll_ms: int = Field(default=300, ge=0)  # audio kept from before speech started
+    max_utterance_s: float = Field(default=15.0, gt=1)  # hard cap on one utterance
+
+    @model_validator(mode="after")
+    def _check_thresholds(self) -> "VADConfig":
+        if self.end_threshold > self.start_threshold:
+            raise ValueError("end_threshold must not be higher than start_threshold")
+        return self
+
+
 class VoiceConfig(StrictModel):
     enabled: bool = False
     wake_word: str = "jarvis"
     stt: STTConfig = STTConfig()
     tts: TTSConfig = TTSConfig()
+    vad: VADConfig = VADConfig()
 
 
 # ---------------------------------------------------------------- root

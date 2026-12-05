@@ -84,3 +84,11 @@ voice:
     language: en
   tts:
     engine: piper
+  # Voice activity detection: when does an utterance start and end?
+  vad:
+    start_threshold: 0.5     # speech probability needed to count as speech
+    end_threshold: 0.35      # below this counts as silence (lower than start = hysteresis)
+    min_speech_ms: 100       # ignore sounds shorter than this (clicks, coughs)
+    silence_ms: 800          # this much silence ends the utterance
+    pre_roll_ms: 300         # keep this much audio from before speech started
+    max_utterance_s: 15      # hard cap, so a noisy room cannot record forever

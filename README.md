@@ -4,7 +4,7 @@ A local-first, voice-controlled personal AI assistant for Windows, written in Py
 
 Say *"play Inception in VLC"* and it finds the movie on your PC and plays it. The goal is an assistant that runs on a normal laptop, costs nothing to run, and keeps your data on your machine.
 
-> **Status: early development.** The voice input pipeline and the config system work. The agent, tools and safety layer are not built yet. See [Roadmap](#roadmap).
+> **Status: early development.** The voice input pipeline (record, detect speech, transcribe) and the config system work. The agent, tools and safety layer are not built yet. See [Roadmap](#roadmap).
 
 ## Goals
 
@@ -22,7 +22,8 @@ Say *"play Inception in VLC"* and it finds the movie on your PC and plays it. Th
 | Microphone recording (16 kHz mono WAV) | Done |
 | Speech-to-text (faster-whisper, `base.en`, CPU) | Done |
 | Common input format (`InputMessage`) for voice and keyboard | Done |
-| Voice activity detection, wake word | Planned |
+| Voice activity detection (Silero): listens continuously, auto-detects start and end of speech | Done |
+| Wake word | Planned |
 | LLM provider layer (Ollama / Claude), agent loop, tools | Planned |
 | Permission tiers, approval flow, audit log | Planned |
 | Memory, reminders, Gmail / Calendar | Planned |
@@ -81,6 +82,9 @@ uv run python -m jarvis.voice.record
 # transcribe it (the first run downloads the ~150 MB Whisper model)
 uv run python -m jarvis.voice.transcribe
 
+# listen continuously: speak, pause, and the text is printed as a message (Ctrl+C to quit)
+uv run python -m jarvis.voice.listen
+
 # type a command and see it wrapped in the common message format
 uv run python -m jarvis.core.text_input
 ```
@@ -109,7 +113,7 @@ Dell Latitude 5320, Core i5-1145G7, 16 GB RAM, no discrete GPU.
 
 ## Roadmap
 
-1. Voice activity detection (auto-stop when you finish speaking) and a wake word
+1. Wake word ("Jarvis") on top of the existing voice pipeline
 2. LLM provider layer (Ollama and Claude behind one interface) and a hand-written agent loop
 3. Tools: find files, open apps, open URLs, search, YouTube
 4. Permission tiers, approval flow and audit log
